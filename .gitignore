@@ -1,0 +1,28 @@
+# 설치 및 임시 파일
+node_modules/
+.venv*/
+__pycache__/
+*.py[cod]
+.DS_Store
+.vite/
+coverage/
+*.log
+
+# 비공개 데이터·모델·체크포인트 (팀에서 별도 전달)
+submission_package/
+*.csv
+*.csv.gz
+*.pkl
+*.pkl.gz
+*.pickle
+*.joblib
+*.cbm
+*.zip
+*.hwp
+
+# 환경 설정과 인증 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
