@@ -152,9 +152,9 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('관측소를 찾을 수 없습니다.')
                 return self.json({'rows': [{'row_id': r['row_id'], 'timestamp': r['timestamp'], 'event': APP.event[r['timestamp']]} for r in APP.at_station[station]]})
             if u.path == '/api/context':
-                return self.json(APP.context(q.get('station', APP.stations[0]), q.get('row_id'), q.get('model', 'ensemble_l')))
+                return self.json(APP.context(q.get('station', APP.stations[0]), q.get('row_id'), q.get('model', APP.config[0]['id'])))
             if u.path == '/api/export':
-                mid = q.get('model', 'ensemble_l')
+                mid = q.get('model', APP.config[0]['id'])
                 if mid not in APP.predictions:
                     raise ValueError('이 모델에 등록된 전체 예측 CSV가 없습니다.')
                 station = q.get('station')
@@ -169,7 +169,10 @@ class Handler(BaseHTTPRequestHandler):
                 content = out.getvalue().encode('utf-8-sig')
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/csv; charset=utf-8')
-                self.send_header('Content-Disposition', f'attachment; filename="{mid}_{station or "all"}.csv"')
+                config = next(c for c in APP.config if c['id'] == mid)
+                base = Path(config.get('submission_filename', f'{mid}.csv')).name
+                filename = f'{Path(base).stem}_{station}.csv' if station else base
+                self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
                 self.send_header('Content-Length', str(len(content)))
                 self.end_headers()
                 return self.wfile.write(content)

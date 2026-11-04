@@ -18,6 +18,31 @@ class DataContract(unittest.TestCase):
         self.assertEqual(len(set(self.app.event.values())), 30)
         self.assertEqual(set(self.app.by_id), set(self.app.predictions['ensemble_l']))
 
+    def test_new_candidate_csv_is_complete_and_csv_only(self):
+        self.assertEqual(self.app.config[0]['id'], 'ensemble_n')
+        candidate = next(m for m in self.app.models() if m['id'] == 'ensemble_n')
+        self.assertTrue(candidate['saved_available'])
+        self.assertFalse(candidate['live_available'])
+        self.assertEqual(list(self.app.predictions['ensemble_n']), [r['row_id'] for r in self.app.rows])
+        row = self.app.rows[0]
+        ctx = self.app.context(row['station_id'], row['row_id'], 'ensemble_n')
+        self.assertEqual(ctx['prediction'], self.app.predictions['ensemble_n'][row['row_id']])
+        with self.assertRaises(ValueError):
+            self.app.predict('ensemble_n', row['row_id'])
+
+    def test_final_csv_context_across_stations_and_events(self):
+        ref = self.app.predictions['ensemble_n']
+        for station in ['ST0001', 'ST0003', 'ST0358']:
+            rows = self.app.at_station[station]
+            for event in sorted({self.app.event[r['timestamp']] for r in rows}):
+                selected = [r for r in rows if self.app.event[r['timestamp']] == event]
+                for row in [selected[0], selected[-1]]:
+                    ctx = self.app.context(station, row['row_id'], 'ensemble_n')
+                    self.assertEqual(ctx['row']['station_id'], station)
+                    self.assertEqual(ctx['event'], event)
+                    self.assertEqual(ctx['prediction'], ref[row['row_id']])
+                    self.assertTrue(all(self.app.event[r['timestamp']] == event and r['timestamp'] <= row['timestamp'] for r in ctx['history']))
+
     def test_context_never_displays_future_observation(self):
         row = self.app.at_station['ST0358'][50]
         ctx = self.app.context('ST0358', row['row_id'], 'ensemble_l')

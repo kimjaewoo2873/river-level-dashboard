@@ -6,7 +6,8 @@
 
 - 화면: React 19, Vite 7
 - 모델 실행 API: Python
-- 등록 모델: LightGBM, CatBoost, 두 모델의 50:50 앙상블
+- 기본 조회: N_blend(LightGBM 109개 입력 + CatBoost 93개 입력, 50:50 평균) — CSV 조회 전용
+- 기존 모델: L 앙상블, LightGBM J, CatBoost — 직접 실행 가능
 - 데이터 안내: 익명 관측소와 합성 시각을 사용하는 분석·시연 도구입니다.
 
 ## 처음 실행하는 팀원
@@ -18,13 +19,15 @@ river-level-dashboard/
 ├── dashboard/                     # 웹 코드
 └── submission_package/            # 별도 전달 · Git 업로드 제외
     ├── data/test.csv.gz
-    ├── submission/submission_L.csv
+    ├── submission/
+    │   ├── submission_N_blend.csv  # 최종 모델 · CSV 조회 전용
+    │   └── submission_L.csv        # 이전 후보
     └── model/
         ├── lightgbm_experiment_J.pkl.gz
         └── catboost_J.pkl.gz
 ```
 
-저장된 예측 조회·차트·CSV 다운로드에는 `test.csv.gz`와 `submission_L.csv`가 필요합니다. 모델 직접 실행에는 모델 파일 두 개와 Python 라이브러리도 필요합니다. 코드만 받아서는 실제 데이터 화면을 사용할 수 없습니다.
+저장된 예측 조회·차트·CSV 다운로드에는 `test.csv.gz`, `submission_N_blend.csv`, `submission_L.csv`가 필요합니다. 모델 직접 실행에는 모델 파일 두 개와 Python 라이브러리도 필요합니다. 코드만 받아서는 실제 데이터 화면을 사용할 수 없습니다.
 
 ### 저장된 예측 조회
 

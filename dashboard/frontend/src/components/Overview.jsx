@@ -25,6 +25,7 @@ export default function Overview({ data, goModels }) {
   const prediction = live?.prediction ?? context?.prediction;
   const delta = row ? Number(row.wl_t) - Number(row.wl_t_minus_1h) : null;
   let status = model?.saved_available ? '저장 CSV 조회 중. 직접 실행하면 모델 계산값과 비교합니다.' : '이 모델은 전체 예측 CSV가 없습니다. 모델 직접 실행을 이용하세요.';
+  if (model?.saved_available && !model?.live_available) status = 'CSV 조회 전용입니다. 미리 계산된 예측값을 표시하며 새 입력의 직접 계산은 지원하지 않습니다.';
   if (live) status = `동일 시각 ${live.snapshot_rows}개 관측소 입력으로 계산 완료.${live.difference == null ? '' : ` 저장 CSV와 차이 ${live.difference.toExponential(2)} m.`}`;
   if (runError) status = runError;
   if (pending) status = '처음 실행하면 모델을 불러옵니다. 같은 시각 입력만 사용합니다.';
@@ -47,18 +48,18 @@ export default function Overview({ data, goModels }) {
         <p className="chart-interaction-hint">마우스 또는 Tab 키로 기록별 값 확인 · 상단 값은 선택한 기준시점 기준</p><div className="chart-note"><span>ⓘ</span><span>{chartMode === 'rain' ? '같은 호우 내 제공된 행에서 기준시점까지의 1시간 누적 강수를 표시합니다. 미래 강수는 표시하지 않습니다.' : '점선은 향후 6시간 내 최고 수위의 예측값입니다. 도달 시각이나 시간별 미래 수위를 나타내지 않습니다.'}</span></div>
       </article>
       <article className="panel run-panel">
-        <div className="panel-heading"><div><h2>예측 실행</h2></div></div>
+        <div className="panel-heading"><div><h2>{model?.live_available ? '예측 실행' : '예측 조회'}</h2></div></div>
         <div className="runner-model"><div><b>{model?.name || '모델 불러오는 중'}</b><small>{model?.family}</small></div></div>
-        <div className="runner-row"><span>실행 환경</span><b>CPU</b></div>
-        <div className="runner-row"><span>입력 변수</span><b>{model?.feature_count ?? '—'}개</b></div>
+        <div className="runner-row"><span>실행 환경</span><b>{model?.live_available ? 'CPU' : '저장 CSV'}</b></div>
+        <div className="runner-row"><span>입력 변수</span><b>{model?.feature_summary || `${model?.feature_count ?? '—'}개`}</b></div>
         <div className="runner-row"><span>관측소</span><b>{row?.station_id || '—'}</b></div>
         <div className="runner-row"><span>선택 시점</span><b>{row?.timestamp || '—'}</b></div>
-        <div className="runner-divider" /><p className="runner-explainer">저장된 모델로 동일 시각 관측소 입력을 처리하고, 선택한 관측소의 예측값을 계산합니다.</p>
-        <button id="predict-button" className="button primary full" disabled={pending || loading || !context || !model?.live_available} onClick={runPrediction}>{pending ? '예측 계산 중…' : '모델 직접 실행'}</button>
+        <div className="runner-divider" /><p className="runner-explainer">{model?.live_available ? '저장된 모델로 동일 시각 관측소 입력을 처리하고, 선택한 관측소의 예측값을 계산합니다.' : '선택한 관측소·기준시점에 해당하는 저장 CSV의 예측값을 조회합니다.'}</p>
+        <button id="predict-button" className="button primary full" disabled={pending || loading || !context || !model?.live_available} onClick={runPrediction}>{pending ? '예측 계산 중…' : !model?.live_available ? 'CSV 조회 전용' : '모델 직접 실행'}</button>
         <p id="run-status" className={`run-status ${runError ? 'error' : ''}`} role="status">{status}</p>
         <div className="runner-foot"><i />원본 데이터와 모델 파일을 변경하지 않습니다.</div>
       </article>
     </div>
-    <div className="bottom-grid"><Environment row={row} /><article className="panel compare-panel"><div className="panel-heading"><div><h2>모델별 검증 성능</h2><p>같은 호우 분할의 OOF RMSE · 낮을수록 좋음</p></div><button className="text-button" onClick={goModels}>모델 비교</button></div><div id="comparison-list">{[...models].sort((a, b) => (a.oof_rmse ?? Infinity) - (b.oof_rmse ?? Infinity)).map((m, i) => <div key={m.id} className="comparison-row"><span className="comparison-index">{String(i + 1).padStart(2, '0')}</span><span className="comparison-name">{m.name}</span><b>{number(m.oof_rmse, 4)}</b><small>m</small></div>)}</div></article></div>
+    <div className="bottom-grid"><Environment row={row} /><article className="panel compare-panel"><div className="panel-heading"><div><h2>모델별 검증 성능</h2><p>같은 호우 분할의 OOF RMSE · 낮을수록 좋음</p></div><button className="text-button" onClick={goModels}>모델 비교</button></div><div id="comparison-list">{[...models].sort((a, b) => (a.oof_rmse ?? Infinity) - (b.oof_rmse ?? Infinity)).map((m, i) => <div key={m.id} className="comparison-row"><span className="comparison-index">{String(i + 1).padStart(2, '0')}</span><span className="comparison-name">{m.name}{m.status_label && <small className="model-status-label">{m.status_label}</small>}</span><b>{number(m.oof_rmse, 4)}</b><small>m</small></div>)}</div></article></div>
   </section>;
 }

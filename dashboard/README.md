@@ -12,7 +12,7 @@ python3 dashboard/server.py
 
 프로젝트 루트에서 `./dashboard/start.command`를 실행하면 준비된 Python 환경을 선택합니다. `frontend/node_modules`가 설치되어 있으면 먼저 React 화면을 빌드합니다. Finder에서 해당 파일을 열어 실행할 수도 있습니다.
 
-기본 `submission_package/data/test.csv.gz`와 `submission_package/submission/submission_L.csv`를 읽습니다. L 예측은 실제 제출 후보 CSV의 값이며 임의 예측을 생성하지 않습니다. Python 3.10 이상 표준 라이브러리만으로 조회·그래프·내보내기가 작동합니다.
+기본 `submission_package/data/test.csv.gz`, `submission_package/submission/submission_N_blend.csv`, `submission_package/submission/submission_L.csv`를 읽습니다. 기본 조회는 N_blend이며 N은 CSV 조회 전용입니다. L 예측은 실제 제출 후보 CSV의 값이며 임의 예측을 생성하지 않습니다. Python 3.10 이상 표준 라이브러리만으로 조회·그래프·내보내기가 작동합니다.
 
 ```bash
 # 다른 제출 패키지와 포트를 쓸 경우
@@ -175,3 +175,18 @@ npm --prefix dashboard/frontend run build
 
 
 화면은 분석 도구 형식으로 정리했습니다. 모델 라이브러리는 비교표이며 ‘이 모델 사용’으로 예측 모니터링에 연결됩니다. 개발용 모델 등록 설명은 화면에서 제거했으므로 새 모델 추가는 이 README의 ‘팀원 모델 바꿔 끼우기’를 참고하세요.
+
+
+## N_blend 후보 등록 (2026-11-03)
+
+- 기본 조회: `ensemble_n` / N · Ensemble / 개발 OOF RMSE 0.213788m. CSV: `submission/submission_N_blend.csv`.
+- 구성: LightGBM 109개 입력 + CatBoost 93개 입력의 예측을 50:50 평균. N 모델 파일은 로드하지 않습니다.
+- 기존 L(0.215012m)은 이전 후보로 남기며 J·CatBoost의 직접 실행도 유지합니다.
+- N_blend는 저장 CSV 조회·다운로드만 지원합니다. 새 입력 직접 추론 어댑터는 구현하지 않았습니다. N 추론에는 분할별 station_tables 및 군집·동일 시각 교차 관측소 변수의 재현이 필요합니다.
+- 후보 비교 수치는 개발용 OOF 기준이며 공식 Test 점수가 아닙니다. 팀은 최종 제출 파일로 N_blend를 선택했습니다.
+- 새 CSV도 데이터·모델 파일과 마찬가지로 팀에서 별도 전달받아 배치하며 GitHub 업로드 대상이 아닙니다.
+- 등록 순서의 첫 모델이 초기 화면과 모델 미지정 API의 기본값입니다. 선택 항목 `status_label`, `feature_summary`, `comparison_to`로 후보 설명을 표시할 수 있습니다.
+
+## 최종 모델 및 후속 실험 표시
+
+N_blend를 최종 제출 모델로 표시하며 전체 CSV는 `submission_N_blend.csv` 이름으로 내려받습니다. L은 비교·대비용입니다. 모델 라이브러리의 접이식 설명에는 O~R6의 불채택 이유를 요약합니다. 관측소별 CSV는 분석용 부분집합이며 전체 제출 파일과 구분됩니다. N_blend는 CSV 조회 전용입니다.
